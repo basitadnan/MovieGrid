@@ -101,3 +101,26 @@ fn import_user(json: String) -> Result<store::User, String> {
 /// leave a stale lock behind. A second launch pings the port and exits.
 const GUARD_ADDR: &str = "127.0.0.1:47319";
 const GUARD_PING: &[u8] = b"moviegrid";
+
+enum Guard {
+    Primary(TcpListener),
+    AlreadyRunning,
+    // The port belongs to something unrelated; start anyway.
+    Unrelated,
+}
+
+fn claim_instance() -> Guard {
+    if let Ok(listener) = TcpListener::bind(GUARD_ADDR) {
+        return Guard::Primary(listener);
+    }
+    let Ok(mut sock) = TcpStream::connect(GUARD_ADDR) else {
+        return Guard::Unrelated;
+    };
+    let _ = sock.set_read_timeout(Some(Duration::from_secs(2)));
+    let _ = sock.write_all(GUARD_PING);
+    let mut buf = [0u8; 16];
+    match sock.read(&mut buf) {
+        Ok(n) if &buf[..n] == GUARD_PING => Guard::AlreadyRunning,
+        _ => Guard::Unrelated,
+    }
+}
