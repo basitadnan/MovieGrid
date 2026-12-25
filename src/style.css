@@ -331,3 +331,76 @@ body {
 
 .row-head h2 { font-size: 20px; margin: 0; }
 .count { color: var(--muted); font-size: 13px; }
+
+.posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.card { position: relative; cursor: pointer; transition: transform .16s ease; }
+.card:hover { transform: scale(1.045); z-index: 3; }
+
+.poster {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  background: #1b1b26 center / cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  box-shadow: 0 14px 30px -12px #000c, 0 0 0 1px #ffffff0a;
+  overflow: hidden;
+  transition: box-shadow .18s ease;
+}
+
+.card:hover .poster { box-shadow: 0 24px 44px -14px #000e, 0 0 0 1px #ffffff1c; }
+
+.poster .progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #ffffff2b;
+}
+
+.poster .progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 2px 0;
+  font-size: 13px;
+}
+
+.caption .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caption .y { color: var(--muted); }
+
+.heart {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #000000a6;
+  border: 0;
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 15px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.card:hover .heart, .heart.on { opacity: 1; }
+.heart.on { color: var(--accent); }
