@@ -43,4 +43,63 @@ function saveUser() {
 }
 
 // Manual edits win over TMDb. Hidden paths are pulled out of the library so
-// every view (grids, hero, recent, collections, similar) stays consistent.
+// every view (grids, hero, recent, collections, similar) stays consistent.
+const EDITABLE = ["title", "year", "tmdb_id", "poster", "backdrop"];
+
+function applyOverrides() {
+  const hidden = [];
+  const fix = (it, kind) => {
+    const o = overrides[it.path];
+    if (o) {
+      EDITABLE.forEach((k) => {
+        if (o[k] !== undefined && o[k] !== null && o[k] !== "") it[k] = o[k];
+      });
+      if (o.hidden) {
+        hidden.push({ path: it.path, title: it.title, kind });
+        return false;
+      }
+    }
+    return true;
+  };
+
+  library.movies = library.movies.filter((m) => fix(m, "movie"));
+  library.series = library.series.filter((s) => fix(s, "tv"));
+  hiddenItems = hidden;
+}
+
+// Move the old localStorage data into user.json once, and only drop the
+// originals after a reload proves the write landed.
+async function migrateLocalStorage() {
+  const rawWatch = localStorage.getItem(WATCH_KEY);
+  const rawPos = localStorage.getItem(POS_KEY);
+  if (!rawWatch && !rawPos) return;
+
+  const empty = !user.watchlist.length && !Object.keys(user.progress || {}).length;
+  if (!empty) {
+    localStorage.removeItem(WATCH_KEY);
+    localStorage.removeItem(POS_KEY);
+    return;
+  }
+
+  let watch = [];
+  let old = {};
+  try { watch = JSON.parse(rawWatch || "[]"); } catch { watch = []; }
+  try { old = JSON.parse(rawPos || "{}"); } catch { old = {}; }
+
+  const progress = {};
+  for (const [path, v] of Object.entries(old)) {
+    progress[path] = typeof v === "number" ? { pos: v, dur: 0, updated: 0 } : v;
+  }
+
+  await invoke("save_user", { user: { ...user, watchlist: watch, progress } });
+  const check = await invoke("load_user");
+  const ok =
+    check.watchlist.length === watch.length &&
+    Object.keys(check.progress || {}).length === Object.keys(progress).length;
+  if (!ok) return; // keep localStorage and retry next launch
+
+  user = check;
+  localStorage.removeItem(WATCH_KEY);
+  localStorage.removeItem(POS_KEY);
+}
+
