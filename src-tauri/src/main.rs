@@ -124,3 +124,52 @@ fn claim_instance() -> Guard {
         _ => Guard::Unrelated,
     }
 }
+
+fn main() {
+    let guard = claim_instance();
+    if let Guard::AlreadyRunning = &guard {
+        return;
+    }
+    tauri::Builder::default()
+        .manage(AppState {
+            config: Mutex::new(Config::load()),
+        })
+        .setup(move |app| {
+            if let Guard::Primary(listener) = guard {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    for mut sock in listener.incoming().flatten() {
+                        let _ = sock.set_read_timeout(Some(Duration::from_secs(2)));
+                        let mut buf = [0u8; 16];
+                        let Ok(n) = sock.read(&mut buf) else { continue };
+                        if &buf[..n] != GUARD_PING {
+                            continue;
+                        }
+                        let _ = sock.write_all(GUARD_PING);
+                        if let Some(w) = handle.get_webview_window("main") {
+                            let _ = w.unminimize();
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                });
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            scan_movies,
+            fetch_metadata,
+            fetch_season,
+            play_movie,
+            get_config,
+            save_config,
+            load_subtitle,
+            load_user,
+            save_user,
+            load_library_meta,
+            export_user,
+            import_user
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running MovieGrid");
+}
