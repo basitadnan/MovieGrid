@@ -414,3 +414,11 @@ async fn keep_or_download(
         None => (None, true),
     }
 }
+
+fn hit_year(h: &Hit) -> Option<u16> {
+    h.release_date
+        .as_deref()
+        .or(h.first_air_date.as_deref())
+        .filter(|d| d.len() >= 4)
+        .and_then(|d| d[..4].parse().ok())
+}
