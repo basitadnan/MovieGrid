@@ -404,3 +404,31 @@ body {
 
 .card:hover .heart, .heart.on { opacity: 1; }
 .heart.on { color: var(--accent); }
+
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.page-grid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+.recent-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 150px;
+  gap: 16px;
+  overflow-x: auto;
+  /* room for the hover lift and shadows, which overflow would otherwise clip */
+  padding: 4px 2px 12px;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff26 transparent;
+}
+
+.recent-row > * { scroll-snap-align: start; }
+.recent-row::-webkit-scrollbar { height: 8px; }
+.recent-row::-webkit-scrollbar-track { background: transparent; }
+.recent-row::-webkit-scrollbar-thumb { background: #ffffff22; border-radius: 999px; }
+.recent-row::-webkit-scrollbar-thumb:hover { background: #ffffff38; }
