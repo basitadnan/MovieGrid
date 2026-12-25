@@ -173,3 +173,59 @@ body {
 }
 
 #search:focus { border-color: #ffffff45; }
+
+.hero {
+  position: relative;
+  height: 58vh;
+  min-height: 340px;
+  max-height: 760px;
+  background-size: cover;
+  background-position: center 20%;
+  margin-bottom: 4px;
+}
+
+/* left shade for the copy, a bottom fade into the page, and a corner vignette */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0b0b10f5 0%, #0b0b10b3 28%, #0b0b1000 68%),
+    linear-gradient(0deg, #0b0b10 0%, #0b0b10cc 12%, #0b0b1000 54%),
+    radial-gradient(130% 100% at 74% 18%, #0b0b1000 42%, #0b0b10a6 100%);
+}
+
+.hero-inner {
+  position: absolute;
+  left: clamp(24px, 3.2vw, 48px);
+  bottom: clamp(24px, 4.5vh, 46px);
+  z-index: 2;
+  max-width: min(600px, 74%);
+}
+
+.hero h1 {
+  font-size: clamp(26px, 3.8vw, 46px);
+  margin: 0 0 10px;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-shadow: 0 4px 30px #000a;
+}
+
+.hero p {
+  color: #dcdce6;
+  line-height: 1.6;
+  font-size: 14.5px;
+  max-width: 58ch;
+  text-shadow: 0 1px 12px #0009;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero .ghost {
+  background: #ffffff1a;
+  border: 1px solid #ffffff26;
+  text-shadow: 0 1px 2px #0008;
+  backdrop-filter: blur(8px);
+}
