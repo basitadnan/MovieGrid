@@ -292,3 +292,42 @@ body {
 .arrow:hover { background: #000000b0; }
 .arrow.left { left: 10px; }
 .arrow.right { right: 10px; }
+
+.row { padding: 10px 20px 24px; }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 18px;
+}
+
+.filters select {
+  background: #ffffff10;
+  border: 1px solid #ffffff18;
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+  color-scheme: dark;
+}
+
+.filters select:focus { border-color: #ffffff45; }
+
+/* WebView2 paints the popup light by default; the near-white text vanished on it. */
+.filters select option {
+  background: #15151f;
+  color: var(--text);
+}
+
+.row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.row-head h2 { font-size: 20px; margin: 0; }
+.count { color: var(--muted); font-size: 13px; }
