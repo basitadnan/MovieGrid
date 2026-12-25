@@ -174,3 +174,122 @@ pub fn scan(folder: &str) -> Library {
 }
 
 /// "Show.Name.S02E05.1080p.mkv" -> (2, 5). Ignores 1x05 style names.
+fn parse_episode(s: &str) -> Option<(u32, u32)> {
+    let b = s.as_bytes();
+    for i in 0..b.len() {
+        if !(b[i] == b'S' || b[i] == b's') {
+            continue;
+        }
+        let mut j = i + 1;
+        let mut season = 0u32;
+        let mut digits = 0;
+        while j < b.len() && b[j].is_ascii_digit() && digits < 2 {
+            season = season * 10 + (b[j] - b'0') as u32;
+            j += 1;
+            digits += 1;
+        }
+        if digits == 0 || j >= b.len() || !(b[j] == b'E' || b[j] == b'e') {
+            continue;
+        }
+        let mut k = j + 1;
+        let mut ep = 0u32;
+        let mut ep_digits = 0;
+        while k < b.len() && b[k].is_ascii_digit() && ep_digits < 3 {
+            ep = ep * 10 + (b[k] - b'0') as u32;
+            k += 1;
+            ep_digits += 1;
+        }
+        if ep_digits > 0 {
+            return Some((season, ep));
+        }
+    }
+    None
+}
+
+/// "Season 2", "Season.02", "S02", "Show S2 1080p" -> Some(2). None when the folder
+/// doesn't name a season.
+fn season_from_folder(name: &str) -> Option<u32> {
+    let lower = name.to_lowercase();
+    if let Some(i) = lower.find("season") {
+        let digits: String = lower[i + 6..]
+            .chars()
+            .skip_while(|c| !c.is_ascii_digit())
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if let Ok(n) = digits.parse() {
+            return Some(n);
+        }
+    }
+    let b = lower.as_bytes();
+    for i in 0..b.len() {
+        if b[i] != b's' {
+            continue;
+        }
+        let mut j = i + 1;
+        let mut n = 0u32;
+        let mut digits = 0;
+        while j < b.len() && b[j].is_ascii_digit() && digits < 2 {
+            n = n * 10 + (b[j] - b'0') as u32;
+            j += 1;
+            digits += 1;
+        }
+        if digits == 0 {
+            continue;
+        }
+        let before_ok = i == 0 || !b[i - 1].is_ascii_alphabetic();
+        let after_ok = j >= b.len() || !b[j].is_ascii_alphabetic();
+        if before_ok && after_ok {
+            return Some(n);
+        }
+    }
+    None
+}
+
+fn parse_name(raw: &str) -> Option<(String, Option<u16>)> {
+    let mut s = String::new();
+    let mut depth = 0u32;
+    for c in raw.chars() {
+        match c {
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => s.push(c),
+            _ => {}
+        }
+    }
+    let year = find_year(&s);
+    let title_part = match year {
+        Some((start, _)) => &s[..start],
+        None => s.as_str(),
+    };
+    let title = clean(title_part);
+    if title.is_empty() {
+        return None;
+    }
+    Some((title, year.map(|(_, y)| y)))
+}
+
+fn find_year(s: &str) -> Option<(usize, u16)> {
+    let b = s.as_bytes();
+    for i in 0..b.len().saturating_sub(3) {
+        if b[i..i + 4].iter().all(|c| c.is_ascii_digit()) {
+            if let Ok(y) = s[i..i + 4].parse::<u16>() {
+                if (1900..=2099).contains(&y) {
+                    return Some((i, y));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn clean(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        out.push(if matches!(c, '.' | '_') { ' ' } else { c });
+    }
+    out.trim()
+        .trim_matches(|c: char| matches!(c, '-' | '(' | ')'))
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
