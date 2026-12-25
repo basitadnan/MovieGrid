@@ -21,4 +21,14 @@ let meta = { first_seen: {} };
 let overrides = {};
 let hiddenItems = [];
 let editing = null;
+
+const supported = (item) => WEB_SAFE.includes(item.path.toLowerCase().split(".").pop());
+const idOf = (item, kind) => (kind === "tv" ? "tv:" : "") + (item.tmdb_id ?? item.path);
+const isSaved = (item, kind) => watchlist.has(idOf(item, kind));
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"]/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])
+  );
+}
 
