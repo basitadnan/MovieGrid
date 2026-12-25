@@ -432,3 +432,79 @@ body {
 .recent-row::-webkit-scrollbar-track { background: transparent; }
 .recent-row::-webkit-scrollbar-thumb { background: #ffffff22; border-radius: 999px; }
 .recent-row::-webkit-scrollbar-thumb:hover { background: #ffffff38; }
+
+.cw-card { cursor: pointer; min-width: 0; }
+
+.cw-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #1b1b26 center / cover no-repeat;
+  overflow: hidden;
+  box-shadow: 0 14px 30px -12px #000b, 0 0 0 1px #ffffff0a;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.cw-card:hover .cw-thumb {
+  transform: scale(1.02);
+  box-shadow: 0 22px 40px -14px #000d, 0 0 0 1px #ffffff1a;
+}
+
+.cw-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: #fff;
+  background: #00000045;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+.cw-card:hover .cw-play { opacity: 1; }
+
+.cw-progress {
+  height: 3px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+
+.cw-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.cw-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: #000000a6;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s ease, background .15s ease;
+}
+
+.cw-card:hover .cw-remove { opacity: 1; }
+.cw-remove:hover { background: #000000d8; }
+
+.cw-title {
+  font-size: 13px;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cw-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
