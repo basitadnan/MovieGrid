@@ -508,3 +508,45 @@ body {
 }
 
 .cw-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.coll-card {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #1b1b26 center / cover no-repeat;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 12px 28px #0007;
+  transition: transform .18s ease;
+}
+
+.coll-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #08080ceb 0%, #08080c00 62%);
+}
+
+.coll-card:hover { transform: scale(1.02); }
+
+.coll-label {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 11px;
+  z-index: 1;
+}
+
+.coll-name { font-size: 14px; font-weight: 600; }
+.coll-count { font-size: 11.5px; color: #b9b9c6; margin-top: 2px; }
+
+#coll-grid { margin-top: 18px; }
+
+.coll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 2px 0 16px;
+}
