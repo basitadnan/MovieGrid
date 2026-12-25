@@ -270,3 +270,25 @@ body {
 }
 
 .ghost:hover { background: #ffffff26; }
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 0;
+  background: #00000080;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.hero:hover .arrow { opacity: 1; }
+.arrow:hover { background: #000000b0; }
+.arrow.left { left: 10px; }
+.arrow.right { right: 10px; }
