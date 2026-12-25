@@ -448,3 +448,20 @@ async fn download(client: &reqwest::Client, url: &str) -> Option<String> {
         .ok()?;
     Some(format!("data:image/jpeg;base64,{}", STANDARD.encode(&bytes)))
 }
+
+fn cache_path(key: &str) -> std::path::PathBuf {
+    let mut h = DefaultHasher::new();
+    key.hash(&mut h);
+    crate::config::cache_dir().join(format!("{:x}.json", h.finish()))
+}
+
+fn load_cache<T: DeserializeOwned>(key: &str) -> Option<T> {
+    let s = std::fs::read_to_string(cache_path(key)).ok()?;
+    serde_json::from_str(&s).ok()
+}
+
+fn save_cache<T: Serialize>(key: &str, value: &T) {
+    if let Ok(s) = serde_json::to_string(value) {
+        let _ = std::fs::write(cache_path(key), s);
+    }
+}
