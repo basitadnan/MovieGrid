@@ -996,4 +996,35 @@ $("#p-full").onclick = () => {
   setFullscreen(fs);
 };
 $("#p-mpv").onclick = () => currentMovie && playInMpv(currentMovie);
+
+/* ---------- data ---------- */
+
+async function scan() {
+  library = await invoke("scan_movies", { folder: config.folder });
+  meta = await invoke("load_library_meta").catch(() => meta);
+  applyOverrides();
+  render();
+  library = await invoke("fetch_metadata", {
+    library,
+    apiKey: config.tmdb_key,
+  });
+  applyOverrides();
+  render();
+}
+
+async function boot() {
+  if (!invoke) {
+    document.body.innerHTML = "<p style='padding:40px'>Tauri bridge not available.</p>";
+    return;
+  }
+  config = await invoke("get_config");
+  user = await invoke("load_user");
+  await migrateLocalStorage();
+  watchlist = new Set(user.watchlist);
+  watched = new Set(user.watched);
+  positions = user.progress || {};
+  collections = user.collections || [];
+  overrides = user.overrides || {};
+  await scan();
+}
 
