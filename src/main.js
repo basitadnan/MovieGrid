@@ -432,4 +432,87 @@ function fillFilters() {
   sel.innerHTML =
     `<option value="">All genres</option>` + genres.map((g) => `<option>${esc(g)}</option>`).join("");
 }
+
+function render() {
+  fillFilters();
+  const list = filtered();
+  const moviePairs = list.movies;
+  const tvPairs = list.series;
+
+  fillGrid("#grid-movies", moviePairs);
+  fillGrid("#grid-animated", list.animated);
+  fillGrid("#grid-series", tvPairs);
+  fillGrid("#grid-watch", list.saved);
+
+  const q = $("#search").value.trim().toLowerCase();
+
+  const cw = continueEntries().filter((e) => !q || e.title.toLowerCase().includes(q));
+  const cwGrid = $("#grid-continue");
+  cwGrid.innerHTML = "";
+  cw.forEach((e) => cwGrid.appendChild(continueCard(e)));
+  $("#count-continue").textContent = `${cw.length} in progress`;
+
+  const colls = collectionsData().filter((c) => !q || c.name.toLowerCase().includes(q));
+  const collGrid = $("#grid-collections");
+  collGrid.innerHTML = "";
+  colls.forEach((c) => collGrid.appendChild(collectionCard(c)));
+  $("#count-coll").textContent = `${colls.length} collection${colls.length === 1 ? "" : "s"}`;
+
+  const recent = recentlyAdded().filter(([it]) => !q || it.title.toLowerCase().includes(q));
+  const recentGrid = $("#grid-recent");
+  recentGrid.innerHTML = "";
+  recent.forEach(([it, kind]) => recentGrid.appendChild(card(it, kind)));
+  $("#count-recent").textContent = `${recent.length} newest`;
+
+  const wMovies = moviePairs.filter(([m]) => isWatched(m, "movie")).length;
+  const hours = Math.round(moviePairs.reduce((sum, [m]) => sum + (m.runtime || 0), 0) / 60);
+  const episodes = tvPairs.reduce((n, [s]) => n + s.episodes.length, 0);
+  $("#count").textContent = `${moviePairs.length} movie${moviePairs.length === 1 ? "" : "s"} · ${wMovies} watched · ${hours} h`;
+  $("#count-animated").textContent = `${list.animated.length} titles`;
+  $("#count-series").textContent = `${tvPairs.length} show${tvPairs.length === 1 ? "" : "s"} · ${episodes} episodes`;
+  $("#count-watch").textContent = `${list.saved.length} saved`;
+
+  // One section per page - no cross-promotion rows.
+  const show = (id, on) => $(id).classList.toggle("hidden", !on);
+  const libraryView = ["movies", "animated", "tv", "watchlist"].includes(view);
+  show("#filters", libraryView);
+  if (libraryView) {
+    $("#sort").value = prefs().sort || "title";
+    $("#fwatched").value = prefs().watched || "";
+    $("#genre").value = prefs().genre || "";
+  }
+  show("#row-recent", view === "home");
+  show("#row-continue", view === "continue");
+  show("#row-collections", view === "collections");
+  show("#row-movies", view === "movies");
+  show("#row-animated", view === "animated");
+  show("#row-series", view === "tv");
+  show("#row-watch", view === "watchlist");
+
+  const active =
+    view === "animated" ? list.animated :
+    view === "tv" ? tvPairs :
+    view === "watchlist" ? list.saved :
+    moviePairs;
+
+  const emptyText = {
+    home: "Nothing here yet. Point MovieGrid at your folder in Settings.",
+    movies: "Nothing found. Check the folder in Settings.",
+    animated: "No animated titles yet.",
+    tv: "No shows yet.",
+    watchlist: "Nothing saved yet.",
+    continue: "Nothing in progress. Start something and it will appear here.",
+    collections: "No collections yet. Add one from any movie page.",
+  };
+  const isEmpty =
+    view === "home" ? !recent.length :
+    view === "continue" ? !cw.length :
+    view === "collections" ? !colls.length :
+    !active.length;
+  $("#empty").textContent = emptyText[view] || "Nothing here yet.";
+  $("#empty").classList.toggle("hidden", !isEmpty);
+
+  // The featured hero belongs to Home only.
+  renderHero(view === "home" ? [...library.movies, ...library.series] : []);
+}
 
