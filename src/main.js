@@ -515,4 +515,46 @@ function render() {
   // The featured hero belongs to Home only.
   renderHero(view === "home" ? [...library.movies, ...library.series] : []);
 }
+
+function renderHero(pool) {
+  const withArt = pool.filter((m) => m.backdrop);
+  const hero = $("#hero");
+  if (!withArt.length) {
+    hero.classList.add("hidden");
+    return;
+  }
+  hero.classList.remove("hidden");
+  const m = withArt[heroIndex % withArt.length];
+  const kind = library.series.includes(m) ? "tv" : "movie";
+  hero.style.backgroundImage = `url(${m.backdrop})`;
+
+  const genres = (m.genres || []).map((g) => `<span class="chip">${esc(g)}</span>`).join("");
+  const score = m.rating ? `<span class="score">★ ${m.rating.toFixed(1)}</span>` : "";
+  const year = m.year ? `<span class="yr">${m.year}</span>` : "";
+
+  hero.innerHTML = `
+    <div class="hero-inner">
+      <h1>${esc(m.title)}</h1>
+      <div class="meta">${genres}${score}${year}</div>
+      <p>${esc(m.plot || "")}</p>
+      <div class="actions">
+        <button class="play" id="hero-play">▶ Play</button>
+        <button class="ghost" id="hero-watch">${isSaved(m, kind) ? "♥ In watchlist" : "+ Watchlist"}</button>
+      </div>
+    </div>
+    <button class="arrow left" id="hero-prev">‹</button>
+    <button class="arrow right" id="hero-next">›</button>`;
+
+  $("#hero-play").onclick = () =>
+    kind === "tv" ? openSeries(m) : openPlayer(m);
+  $("#hero-watch").onclick = () => toggleWatch(m, kind);
+  $("#hero-prev").onclick = () => {
+    heroIndex = (heroIndex - 1 + withArt.length) % withArt.length;
+    renderHero(pool);
+  };
+  $("#hero-next").onclick = () => {
+    heroIndex = (heroIndex + 1) % withArt.length;
+    renderHero(pool);
+  };
+}
 
