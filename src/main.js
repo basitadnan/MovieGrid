@@ -297,4 +297,117 @@ function recentlyAdded(limit = 10) {
     .map(([, it, kind]) => [it, kind]);
 }
 
-// User collections first, then TMDb franchises that have 2+ local titles.
+// User collections first, then TMDb franchises that have 2+ local titles.
+function collectionsData() {
+  const out = [];
+  collections.forEach((c) => {
+    const items = c.items.map((p) => library.movies.find((m) => m.path === p)).filter(Boolean);
+    if (!items.length) return;
+    out.push({
+      key: `user:${c.id}`,
+      name: c.name,
+      art: c.poster || items[0].backdrop || items[0].poster,
+      items,
+      user: c,
+    });
+  });
+
+  const auto = new Map();
+  library.movies.forEach((m) => {
+    if (!m.collection_id) return;
+    if (!auto.has(m.collection_id)) auto.set(m.collection_id, { name: m.collection_name, items: [] });
+    auto.get(m.collection_id).items.push(m);
+  });
+  [...auto.entries()]
+    .filter(([, g]) => g.items.length >= 2)
+    .sort((a, b) => b[1].items.length - a[1].items.length)
+    .forEach(([id, g]) =>
+      out.push({ key: `auto:${id}`, name: g.name, art: g.items[0].backdrop || g.items[0].poster, items: g.items, user: null })
+    );
+  return out;
+}
+
+function collectionCard(c) {
+  const el = document.createElement("div");
+  el.className = "coll-card";
+  if (c.art) el.style.backgroundImage = `url(${c.art})`;
+  el.innerHTML = `<div class="coll-label">
+    <div class="coll-name">${esc(c.name)}</div>
+    <div class="coll-count">${c.items.length} movie${c.items.length === 1 ? "" : "s"}</div>
+  </div>`;
+  el.onclick = () => openCollection(c);
+  return el;
+}
+
+let currentCollection = null;
+
+function openCollection(c) {
+  // Re-resolve so a movie added from the details page shows up without a reload.
+  c = collectionsData().find((x) => x.key === c.key) || c;
+  currentCollection = c;
+  $("#main-view").classList.add("hidden");
+  $("#series-page").classList.add("hidden");
+  $("#movie-page").classList.add("hidden");
+  $("#collection-page").classList.remove("hidden");
+  window.scrollTo(0, 0);
+
+  $("#coll-hero").style.backgroundImage = c.art ? `url(${c.art})` : "";
+  $("#coll-title").textContent = c.name;
+  $("#coll-meta").innerHTML = `<span class="yr">${c.items.length} movie${c.items.length === 1 ? "" : "s"}</span>`;
+
+  const grid = $("#coll-grid");
+  grid.innerHTML = "";
+  c.items.forEach((m) => grid.appendChild(card(m, "movie")));
+
+  const acts = $("#coll-actions");
+  acts.innerHTML = "";
+  if (c.user) {
+    const del = document.createElement("button");
+    del.className = "ghost";
+    del.textContent = "Delete collection";
+    del.onclick = () => {
+      collections = collections.filter((x) => x.id !== c.user.id);
+      saveUser();
+      closeCollection();
+      render();
+    };
+    acts.appendChild(del);
+  }
+}
+
+function closeCollection() {
+  currentCollection = null;
+  $("#collection-page").classList.add("hidden");
+  $("#main-view").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+function renderCollModal() {
+  const list = $("#coll-list");
+  list.innerHTML = "";
+  if (!collections.length) list.innerHTML = `<p class="hint">No collections yet — name one below.</p>`;
+
+  collections.forEach((c) => {
+    const on = c.items.includes(currentMoviePage.path);
+    const b = document.createElement("button");
+    b.className = "coll-item" + (on ? " on" : "");
+    b.innerHTML = `<span>${esc(c.name)}</span>
+      <span class="coll-tail"><span class="tick">${on ? "✓" : ""}</span><span class="coll-del" title="Delete collection">✕</span></span>`;
+    b.onclick = () => {
+      const path = currentMoviePage.path;
+      c.items = on ? c.items.filter((p) => p !== path) : [...c.items, path];
+      saveUser();
+      renderCollModal();
+      render();
+    };
+    b.querySelector(".coll-del").onclick = (ev) => {
+      ev.stopPropagation();
+      collections = collections.filter((x) => x.id !== c.id);
+      saveUser();
+      renderCollModal();
+      render();
+    };
+    list.appendChild(b);
+  });
+}
+
