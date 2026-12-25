@@ -198,3 +198,26 @@
       <div class="actions"><button class="ghost" id="coll-create">Create</button></div>
     </div>
   </div>
+
+  <div id="player" class="player hidden">
+    <video id="video" preload="metadata"></video>
+    <button class="p-back" id="p-back">← Back</button>
+    <div class="p-error hidden" id="p-error">
+      <p>WebView2 can't decode this file's format.</p>
+      <button class="play" id="p-mpv">Open in mpv</button>
+    </div>
+    <div class="p-ui">
+      <button class="p-btn" id="p-toggle">▶</button>
+      <span class="p-time" id="p-time">0:00 / 0:00</span>
+      <input class="p-seek" id="p-seek" type="range" min="0" max="1000" value="0" />
+      <button class="p-btn hidden" id="p-cc" title="Subtitles (C)">CC</button>
+      <button class="p-btn hidden" id="p-next" title="Next episode (N)">⏭</button>
+      <button class="p-btn" id="p-mute">🔊</button>
+      <input class="p-vol" id="p-vol" type="range" min="0" max="100" value="100" />
+      <button class="p-btn" id="p-full">⛶</button>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
