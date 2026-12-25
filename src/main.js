@@ -826,4 +826,91 @@ function nextOf(item) {
     series: item.series,
   };
 }
+
+function openPlayer(item) {
+  // WebView2 can't play MKV/AVI/HEVC - hand those to mpv
+  if (!supported(item)) return playInMpv(item);
+  currentMovie = item;
+  completedThisPlayback = false;
+  $("#p-next").classList.toggle("hidden", !nextOf(item));
+  const p = $("#player");
+  p.classList.remove("hidden");
+  p.classList.add("paused");
+  document.body.classList.add("playing");
+  setFullscreen(true);
+  $("#p-error").classList.add("hidden");
+  video.querySelectorAll("track").forEach((t) => t.remove());
+  video.src = assetUrl(item.path);
+  video.currentTime = 0;
+  video.play().catch(() => {});
+  $("#p-toggle").textContent = "▶";
+  attachSubtitle(item.path);
+}
+
+let subtitleUrl = null;
+
+async function attachSubtitle(path) {
+  const cc = $("#p-cc");
+  cc.classList.add("hidden");
+  cc.classList.remove("on");
+  if (subtitleUrl) {
+    URL.revokeObjectURL(subtitleUrl);
+    subtitleUrl = null;
+  }
+  const text = await invoke("load_subtitle", { path }).catch(() => null);
+  if (!text) return;
+  if (!currentMovie || currentMovie.path !== path) return;
+  subtitleUrl = URL.createObjectURL(new Blob([text], { type: "text/vtt" }));
+  const track = document.createElement("track");
+  track.kind = "subtitles";
+  track.label = "English";
+  track.srclang = "en";
+  track.default = true;
+  track.src = subtitleUrl;
+  video.appendChild(track);
+  cc.classList.remove("hidden");
+  cc.classList.add("on");
+}
+
+async function playInMpv(item) {
+  try {
+    await invoke("play_movie", {
+      path: item.path,
+      start: positions[item.path]?.pos || null,
+      mpv: config.mpv_path || null,
+    });
+  } catch (e) {
+    alert(e);
+  }
+}
+
+function closePlayer() {
+  savePosition(true);
+  video.pause();
+  video.querySelectorAll("track").forEach((t) => t.remove());
+  if (subtitleUrl) {
+    URL.revokeObjectURL(subtitleUrl);
+    subtitleUrl = null;
+  }
+  video.removeAttribute("src");
+  video.load();
+  $("#player").classList.add("hidden");
+  document.body.classList.remove("playing");
+  setFullscreen(false);
+  currentMovie = null;
+  render();
+  if (currentMoviePage) {
+    const s = positions[currentMoviePage.path];
+    $("#movie-play").textContent = s && s.pos > 5 ? `▶ Resume ${fmt(s.pos)}` : "▶ Play";
+  }
+}
+
+function fmt(sec) {
+  if (!isFinite(sec)) return "0:00";
+  const s = Math.floor(sec % 60);
+  const m = Math.floor((sec / 60) % 60);
+  const h = Math.floor(sec / 3600);
+  const mm = h ? String(m).padStart(2, "0") : m;
+  return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
+}
 
