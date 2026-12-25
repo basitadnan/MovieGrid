@@ -770,4 +770,13 @@ async function renderEpisodes(s) {
     list.appendChild(card);
   });
 }
+
+/* ---------- playback ---------- */
+
+function assetUrl(path) {
+  const encoded = encodeURIComponent(path);
+  return navigator.userAgent.includes("Windows")
+    ? `http://asset.localhost/${encoded}`
+    : `asset://localhost/${encoded}`;
+}
 
