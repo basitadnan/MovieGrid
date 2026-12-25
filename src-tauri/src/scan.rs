@@ -293,3 +293,112 @@ fn clean(s: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_common_names() {
+        assert_eq!(
+            parse_name("Abominable (2019) [WEBRip] [1080p] [YTS.LT]"),
+            Some(("Abominable".into(), Some(2019)))
+        );
+        assert_eq!(
+            parse_name("Uncharted.2022.1080p.WEBRip.1400MB.DD5.1.x264-GalaxyRG[TGx]"),
+            Some(("Uncharted".into(), Some(2022)))
+        );
+        assert_eq!(
+            parse_name("Your Name. (2016)"),
+            Some(("Your Name".into(), Some(2016)))
+        );
+    }
+
+    #[test]
+    fn parses_episodes() {
+        assert_eq!(parse_episode("Breaking.Bad.S01E05.1080p"), Some((1, 5)));
+        assert_eq!(parse_episode("show.s2e10"), Some((2, 10)));
+        assert_eq!(parse_episode("The.Matrix.1999"), None);
+        assert_eq!(parse_episode("Se7en"), None);
+    }
+
+    #[test]
+    fn groups_two_season_folders_into_one_show() {
+        let dir = std::env::temp_dir().join("moviegrid_test_two_folders");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Solo Leveling").join("Solo Leveling S01")).unwrap();
+        std::fs::create_dir_all(dir.join("Solo Leveling").join("Solo Leveling S02")).unwrap();
+        std::fs::write(
+            dir.join("Solo Leveling/Solo Leveling S01/Solo Leveling S1E1.mkv"),
+            b"",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("Solo Leveling/Solo Leveling S02/Solo Leveling S1E13.mkv"),
+            b"",
+        )
+        .unwrap();
+
+        let lib = scan(dir.to_str().unwrap());
+        assert!(lib.movies.is_empty());
+        assert_eq!(lib.series.len(), 1);
+        assert_eq!(lib.series[0].title, "Solo Leveling");
+        assert_eq!(lib.series[0].episodes.len(), 2);
+        // the subfolder names the season, the filename supplies the episode number
+        assert_eq!((lib.series[0].episodes[0].season, lib.series[0].episodes[0].episode), (1, 1));
+        assert_eq!((lib.series[0].episodes[1].season, lib.series[0].episodes[1].episode), (2, 13));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reads_season_from_folder_name() {
+        assert_eq!(season_from_folder("Season 2"), Some(2));
+        assert_eq!(season_from_folder("Season.02"), Some(2));
+        assert_eq!(season_from_folder("Solo Leveling S02"), Some(2));
+        assert_eq!(season_from_folder("Show S2 1080p"), Some(2));
+        assert_eq!(season_from_folder("Solo Leveling"), None);
+        assert_eq!(season_from_folder("Specials"), None);
+        assert_eq!(season_from_folder("Season 1"), Some(1));
+    }
+
+    #[test]
+    fn skips_mkv_when_mp4_exists() {
+        let dir = std::env::temp_dir().join("moviegrid_test_dedupe");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Show")).unwrap();
+        std::fs::write(dir.join("Show/Show S01E01.mkv"), b"").unwrap();
+        std::fs::write(dir.join("Show/Show S01E01.mp4"), b"").unwrap();
+        std::fs::write(dir.join("Show/Show S01E02.mkv"), b"").unwrap();
+
+        let lib = scan(dir.to_str().unwrap());
+        assert_eq!(lib.series.len(), 1);
+        let paths: Vec<&str> = lib.series[0].episodes.iter().map(|e| e.path.as_str()).collect();
+        assert_eq!(paths.len(), 2);
+        assert!(paths.iter().any(|p| p.ends_with("S01E01.mp4")));
+        assert!(paths.iter().any(|p| p.ends_with("S01E02.mkv")));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn groups_series_and_keeps_movies_apart() {
+        let dir = std::env::temp_dir().join("moviegrid_test_series");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Breaking Bad").join("Season 1")).unwrap();
+        std::fs::create_dir_all(dir.join("Cars (2006)")).unwrap();
+        std::fs::write(dir.join("Breaking Bad/Season 1/Breaking.Bad.S01E01.mkv"), b"").unwrap();
+        std::fs::write(dir.join("Breaking Bad/Season 1/Breaking.Bad.S01E02.mkv"), b"").unwrap();
+        std::fs::write(dir.join("Cars (2006)/Cars (2006).mp4"), b"").unwrap();
+
+        let lib = scan(dir.to_str().unwrap());
+        assert_eq!(lib.movies.len(), 1);
+        assert_eq!(lib.movies[0].title, "Cars");
+        assert_eq!(lib.series.len(), 1);
+        assert_eq!(lib.series[0].title, "Breaking Bad");
+        assert_eq!(lib.series[0].episodes.len(), 2);
+        assert_eq!((lib.series[0].episodes[0].season, lib.series[0].episodes[0].episode), (1, 1));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
