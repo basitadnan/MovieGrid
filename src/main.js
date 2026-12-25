@@ -779,4 +779,51 @@ function assetUrl(path) {
     ? `http://asset.localhost/${encoded}`
     : `asset://localhost/${encoded}`;
 }
+
+function setFullscreen(on) {
+  try {
+    window.__TAURI__.window.getCurrentWindow().setFullscreen(on);
+  } catch {
+    /* window API unavailable */
+  }
+}
+
+function savePosition(force) {
+  if (!currentMovie) return;
+  // Finished or already seen: no resume point to keep.
+  if (completedThisPlayback || watched.has(idOf(currentMovie, "movie"))) return;
+  const t = video.currentTime;
+  if (!t || t < 5) return;
+  if (!force && Date.now() - saveTick < 5000) return;
+  saveTick = Date.now();
+  positions[currentMovie.path] = { pos: t, dur: video.duration || 0, updated: Date.now() };
+  saveUser();
+}
+
+function completeCurrent() {
+  if (!currentMovie) return;
+  completedThisPlayback = true;
+  delete positions[currentMovie.path];
+  watched.add(idOf(currentMovie, "movie"));
+  saveUser();
+}
+
+function playFile(path, title, series) {
+  openPlayer({ path, title, series });
+}
+
+// Episodes know their show, so the next one is always one lookup away.
+function nextOf(item) {
+  if (!item) return null;
+  if (item.next) return item.next;
+  const eps = item.series?.episodes;
+  if (!eps) return null;
+  const nx = eps[eps.findIndex((e) => e.path === item.path) + 1];
+  if (!nx) return null;
+  return {
+    path: nx.path,
+    title: `${item.series.title} S${pad2(nx.season)}E${pad2(nx.episode)}`,
+    series: item.series,
+  };
+}
 
