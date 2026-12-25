@@ -22,3 +22,25 @@ pub fn detect() -> Option<String> {
     }
     None
 }
+
+pub fn play(path: &str, start: Option<f64>, mpv: Option<&str>) -> Result<(), String> {
+    let exe = mpv
+        .filter(|p| !p.trim().is_empty())
+        .map(str::to_string)
+        .or_else(detect)
+        .ok_or("mpv not found - set its path in Settings")?;
+
+    let mut cmd = Command::new(exe);
+    cmd.arg(path);
+    if let Some(s) = start {
+        cmd.arg(format!("--start={s}"));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd.spawn()
+        .map(|_| ())
+        .map_err(|e| format!("failed to start mpv: {e}"))
+}
