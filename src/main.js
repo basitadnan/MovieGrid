@@ -1027,4 +1027,85 @@ async function boot() {
   overrides = user.overrides || {};
   await scan();
 }
+
+/* ---------- UI wiring ---------- */
+
+$("#search").addEventListener("input", render);
+
+["#sort", "#genre", "#fwatched"].forEach((sel) => {
+  $(sel).onchange = () => {
+    user.prefs = {
+      sort: $("#sort").value,
+      genre: $("#genre").value,
+      watched: $("#fwatched").value,
+    };
+    saveUser();
+    render();
+  };
+});
+
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    view = btn.dataset.view;
+    render();
+  };
+});
+
+const SIDE_KEY = "moviegrid.sidebar";
+
+function setSidebar(collapsed) {
+  $("#sidebar").classList.toggle("collapsed", collapsed);
+  $("#side-toggle").title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  localStorage.setItem(SIDE_KEY, collapsed ? "1" : "0");
+}
+
+setSidebar(localStorage.getItem(SIDE_KEY) === "1");
+$("#side-toggle").onclick = () => setSidebar(!$("#sidebar").classList.contains("collapsed"));
+
+$("#rescan").onclick = () => scan();
+$("#series-back").onclick = closeSeries;
+$("#season-btn").onclick = (e) => {
+  e.stopPropagation();
+  const menu = $("#season-menu");
+  if (menu.children.length < 2) return;
+  menu.classList.toggle("hidden");
+};
+document.addEventListener("click", () => $("#season-menu").classList.add("hidden"));
+
+$("#movie-back").onclick = closeMovie;
+$("#coll-back").onclick = closeCollection;
+
+$("#movie-coll").onclick = () => {
+  if (!currentMoviePage) return;
+  renderCollModal();
+  $("#coll-name").value = "";
+  $("#coll-modal").classList.remove("hidden");
+};
+
+$("#close-coll").onclick = () => $("#coll-modal").classList.add("hidden");
+$("#coll-modal").onclick = (e) => {
+  if (e.target.id === "coll-modal") $("#coll-modal").classList.add("hidden");
+};
+
+$("#coll-create").onclick = () => {
+  if (!currentMoviePage) return;
+  const name = $("#coll-name").value.trim();
+  if (!name) return;
+  collections.push({
+    id: String(Date.now()),
+    name,
+    poster: currentMoviePage.poster || null,
+    items: [currentMoviePage.path],
+  });
+  $("#coll-name").value = "";
+  saveUser();
+  renderCollModal();
+  render();
+};
+
+$("#coll-name").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("#coll-create").click();
+});
 
