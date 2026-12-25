@@ -557,4 +557,112 @@ function renderHero(pool) {
     renderHero(pool);
   };
 }
+
+/* ---------- movie details page ---------- */
+
+let currentMoviePage = null;
+
+const fmtRuntime = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
+
+const initials = (name) =>
+  (name || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
+function similarTo(m) {
+  const score = (x) => {
+    let s = 0;
+    if (m.collection_id && x.collection_id === m.collection_id) s += 100;
+    s += (x.genres || []).filter((g) => (m.genres || []).includes(g)).length * 10;
+    if (m.director && x.director === m.director) s += 5;
+    return s ? s + (x.rating || 0) : 0;
+  };
+  return library.movies
+    .filter((x) => x.path !== m.path)
+    .map((x) => [x, score(x)])
+    .filter(([, s]) => s > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([x]) => x);
+}
+
+function openMovie(m) {
+  currentMoviePage = m;
+  $("#main-view").classList.add("hidden");
+  $("#series-page").classList.add("hidden");
+  $("#collection-page").classList.add("hidden");
+  $("#movie-page").classList.remove("hidden");
+  window.scrollTo(0, 0);
+
+  const art = m.backdrop || m.poster;
+  $("#movie-hero").style.backgroundImage = art ? `url(${art})` : "";
+  const poster = $("#movie-poster");
+  poster.style.backgroundImage = m.poster ? `url(${m.poster})` : "";
+  poster.textContent = m.poster ? "" : m.title;
+
+  $("#movie-title").textContent = m.title;
+
+  const bits = [];
+  if (m.year) bits.push(`<span class="yr">${m.year}</span>`);
+  if (m.runtime) bits.push(`<span class="yr">${fmtRuntime(m.runtime)}</span>`);
+  if (m.rating) bits.push(`<span class="score">★ ${m.rating.toFixed(1)}</span>`);
+  (m.genres || []).forEach((g) => bits.push(`<span class="chip">${esc(g)}</span>`));
+  $("#movie-meta").innerHTML = bits.join("");
+
+  $("#movie-plot").textContent = m.plot || "No description available.";
+
+  const saved = positions[m.path];
+  $("#movie-play").textContent = saved && saved.pos > 5 ? `▶ Resume ${fmt(saved.pos)}` : "▶ Play";
+  $("#movie-play").onclick = () => openPlayer(m);
+
+  syncMovieButtons();
+
+  const crew = [];
+  if (m.director) crew.push(`Directed by <strong>${esc(m.director)}</strong>`);
+  if ((m.studios || []).length) crew.push(esc(m.studios.slice(0, 2).join(" · ")));
+  $("#movie-crew").innerHTML = crew.join(" &nbsp;·&nbsp; ");
+  $("#movie-people").classList.toggle("hidden", !crew.length && !(m.cast || []).length);
+
+  const cast = $("#movie-cast");
+  cast.innerHTML = "";
+  (m.cast || []).forEach((c) => {
+    const el = document.createElement("div");
+    el.className = "cast-person";
+    el.innerHTML = `
+      <div class="cast-photo"${c.photo ? ` style="background-image:url(${c.photo})"` : ""}>${
+      c.photo ? "" : esc(initials(c.name))
+    }</div>
+      <div class="cast-name">${esc(c.name)}</div>
+      <div class="cast-role">${esc(c.role || "")}</div>`;
+    cast.appendChild(el);
+  });
+
+  const more = similarTo(m);
+  $("#movie-more-section").classList.toggle("hidden", !more.length);
+  const grid = $("#movie-more");
+  grid.innerHTML = "";
+  more.forEach((x) => grid.appendChild(card(x, "movie")));
+}
+
+function syncMovieButtons() {
+  if (!currentMoviePage) return;
+  $("#movie-watch").textContent = isSaved(currentMoviePage, "movie")
+    ? "♥ In watchlist"
+    : "+ Watchlist";
+  const seen = watched.has(idOf(currentMoviePage, "movie"));
+  $("#movie-seen").textContent = seen ? "✓ Watched" : "Mark watched";
+  $("#movie-seen").classList.toggle("on", seen);
+}
+
+function closeMovie() {
+  currentMoviePage = null;
+  $("#movie-page").classList.add("hidden");
+  if (currentCollection) return openCollection(currentCollection);
+  $("#main-view").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
 
