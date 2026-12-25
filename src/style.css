@@ -738,3 +738,56 @@ body {
 .movie-info .ghost.on { background: #ffffff20; border-color: #ffffff3d; }
 
 .movie-body { padding: 72px 40px 80px; max-width: 1180px; }
+
+.movie-section h3 {
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #8a8a99;
+  font-weight: 600;
+  margin: 0 0 18px;
+}
+
+.movie-section + .movie-section { margin-top: 46px; }
+
+.crew-line { color: #a9a9b8; font-size: 13.5px; margin: -4px 0 22px; }
+.crew-line strong { color: var(--text); font-weight: 600; }
+
+.cast-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 26px 18px;
+}
+
+.cast-person { min-width: 0; }
+
+.cast-photo {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: #1b1b26 center / cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #ffffff0d;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+
+.cast-person:hover .cast-photo {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 32px -16px #000c, 0 0 0 1px #ffffff2b;
+}
+
+.cast-name { font-size: 13px; line-height: 1.3; }
+.cast-role { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+@media (max-width: 820px) {
+  .movie-hero { padding: 84px 22px 0; min-height: 0; }
+  .movie-head { flex-direction: column; align-items: flex-start; gap: 22px; padding-bottom: 30px; }
+  .movie-poster { flex-basis: 150px; margin-bottom: 0; }
+  .movie-body { padding: 30px 22px 50px; }
+}
