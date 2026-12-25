@@ -74,3 +74,30 @@ fn save_user(user: store::User) {
 fn load_library_meta() -> store::LibraryMeta {
     store::load_meta()
 }
+
+#[tauri::command]
+fn export_user() -> Result<String, String> {
+    let user = store::load_user();
+    let json = serde_json::to_string_pretty(&user).map_err(|e| e.to_string())?;
+    let dir = config::dir().join("backups");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(format!("user-{}.json", store::now()));
+    store::write_atomic(&path, &json).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn import_user(json: String) -> Result<store::User, String> {
+    let mut user: store::User =
+        serde_json::from_str(&json).map_err(|e| format!("Not a MovieGrid backup: {e}"))?;
+    store::backup_user("before-import");
+    user.version = store::USER_VERSION;
+    user.save();
+    Ok(user)
+}
+
+/// Single instance without extra crates: the first process holds a loopback
+/// port, and the OS frees it the moment that process dies, so a crash can never
+/// leave a stale lock behind. A second launch pings the port and exits.
+const GUARD_ADDR: &str = "127.0.0.1:47319";
+const GUARD_PING: &[u8] = b"moviegrid";
