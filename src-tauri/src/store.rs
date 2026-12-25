@@ -239,3 +239,48 @@ pub fn load_meta() -> LibraryMeta {
     }
     meta
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn atomic_write_replaces_and_leaves_no_temp() {
+        let dir = std::env::temp_dir().join(format!("mg-store-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("user.json");
+
+        write_atomic(&path, "one").unwrap();
+        write_atomic(&path, "two").unwrap();
+
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
+        assert!(!dir.join("user.tmp").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn first_seen_keeps_known_paths_and_prunes_missing() {
+        let mut prev = BTreeMap::new();
+        prev.insert("a.mp4".to_string(), 111);
+        prev.insert("gone.mp4".to_string(), 5);
+
+        let paths = vec!["a.mp4".to_string(), "b.mp4".to_string()];
+        let out = merge_first_seen(&prev, &paths, |_| 999);
+
+        assert_eq!(out.len(), 2);
+        assert_eq!(out["a.mp4"], 111);
+        assert_eq!(out["b.mp4"], 999);
+        assert!(!out.contains_key("gone.mp4"));
+    }
+
+    #[test]
+    fn reads_a_partial_user_file_with_defaults() {
+        let json = r#"{"version":1,"watchlist":["a"],"progress":{"p":{"pos":12.5,"dur":100,"updated":1}}}"#;
+        let user: User = serde_json::from_str(json).unwrap();
+        assert_eq!(user.watchlist, vec!["a"]);
+        assert_eq!(user.progress["p"].pos, 12.5);
+        assert!(user.collections.is_empty());
+        assert!(user.prefs.sort.is_empty());
+    }
+}
