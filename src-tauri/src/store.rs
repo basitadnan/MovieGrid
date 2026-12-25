@@ -133,3 +133,47 @@ pub fn backup_user(tag: &str) {
         backup(&path, tag);
     }
 }
+
+impl User {
+    pub fn save(&self) {
+        if let Ok(s) = serde_json::to_string_pretty(self) {
+            let _ = write_atomic(&user_path(), &s);
+        }
+    }
+}
+
+impl LibraryMeta {
+    pub fn save(&self) {
+        if let Ok(s) = serde_json::to_string_pretty(self) {
+            let _ = write_atomic(&meta_path(), &s);
+        }
+    }
+}
+
+pub fn load_user() -> User {
+    let path = user_path();
+    let Ok(s) = std::fs::read_to_string(&path) else {
+        let mut fresh = User::default();
+        fresh.version = USER_VERSION;
+        return fresh;
+    };
+    let mut user = match serde_json::from_str::<User>(&s) {
+        Ok(u) => u,
+        Err(_) => {
+            // keep the unreadable file instead of silently discarding it
+            backup(&path, "corrupt");
+            let mut fresh = User::default();
+            fresh.version = USER_VERSION;
+            return fresh;
+        }
+    };
+    if user.version < USER_VERSION {
+        backup(&path, &format!("v{}", user.version));
+        user.version = USER_VERSION;
+        user.save();
+    }
+    user
+}
+
+/// Keep the first-seen time already on record, seed new files from their
+/// modified time, and drop paths that are gone from the library.
