@@ -1108,4 +1108,168 @@ $("#coll-create").onclick = () => {
 $("#coll-name").addEventListener("keydown", (e) => {
   if (e.key === "Enter") $("#coll-create").click();
 });
+
+/* ---------- edit details / hidden titles ---------- */
+
+function openEdit(item, kind) {
+  editing = { item, kind };
+  $("#edit-title").value = item.title || "";
+  $("#edit-year").value = item.year || "";
+  $("#edit-poster").value = "";
+  $("#edit-backdrop").value = "";
+  $("#edit-modal").classList.remove("hidden");
+}
+
+function closeEdit() {
+  editing = null;
+  $("#edit-modal").classList.add("hidden");
+}
+
+$("#movie-edit").onclick = () => currentMoviePage && openEdit(currentMoviePage, "movie");
+$("#series-edit").onclick = () => currentSeries && openEdit(currentSeries, "tv");
+$("#close-edit").onclick = closeEdit;
+$("#edit-modal").onclick = (e) => {
+  if (e.target.id === "edit-modal") closeEdit();
+};
+
+$("#edit-save").onclick = () => {
+  if (!editing) return;
+  const { item, kind } = editing;
+  const o = overrides[item.path] || {};
+
+  const title = $("#edit-title").value.trim();
+  if (title) o.title = title;
+  const year = parseInt($("#edit-year").value, 10);
+  if (Number.isFinite(year)) o.year = year;
+  const poster = $("#edit-poster").value.trim();
+  const backdrop = $("#edit-backdrop").value.trim();
+  if (poster) o.poster = poster;
+  if (backdrop) o.backdrop = backdrop;
+
+  overrides[item.path] = o;
+  saveUser();
+  applyOverrides();
+  closeEdit();
+  if (kind === "tv") openSeries(item);
+  else openMovie(item);
+  render();
+};
+
+$("#edit-hide").onclick = () => {
+  if (!editing) return;
+  const { item, kind } = editing;
+  overrides[item.path] = { ...(overrides[item.path] || {}), hidden: true };
+  saveUser();
+  applyOverrides();
+  closeEdit();
+  if (kind === "tv") closeSeries();
+  else closeMovie();
+  render();
+};
+
+$("#edit-reset").onclick = async () => {
+  if (!editing) return;
+  const { item, kind } = editing;
+  const path = item.path;
+  delete overrides[path];
+  saveUser();
+  closeEdit();
+  await scan();
+  const fresh =
+    kind === "tv"
+      ? library.series.find((x) => x.path === path)
+      : library.movies.find((x) => x.path === path);
+  if (!fresh) return;
+  if (kind === "tv") openSeries(fresh);
+  else openMovie(fresh);
+};
+
+function renderHidden() {
+  const list = $("#hidden-list");
+  list.innerHTML = "";
+  if (!hiddenItems.length) {
+    list.innerHTML = `<p class="hint">Nothing hidden.</p>`;
+    return;
+  }
+  hiddenItems.forEach((h) => {
+    const b = document.createElement("button");
+    b.className = "coll-item";
+    b.innerHTML = `<span>${esc(h.title)}</span><span class="tick">Restore</span>`;
+    b.onclick = () => {
+      const o = overrides[h.path];
+      if (o) {
+        delete o.hidden;
+        if (!Object.keys(o).length) delete overrides[h.path];
+      }
+      saveUser();
+      applyOverrides();
+      render();
+      renderHidden();
+    };
+    list.appendChild(b);
+  });
+}
+
+$("#movie-watch").onclick = () => currentMoviePage && toggleWatch(currentMoviePage, "movie");
+$("#movie-seen").onclick = () => {
+  if (!currentMoviePage) return;
+  const id = idOf(currentMoviePage, "movie");
+  if (watched.has(id)) watched.delete(id);
+  else watched.add(id);
+  delete positions[currentMoviePage.path];
+  saveUser();
+  syncMovieButtons();
+  render();
+};
+
+$("#settings").onclick = () => {
+  $("#cfg-folder").value = config.folder;
+  $("#cfg-mpv").value = config.mpv_path || "";
+  $("#cfg-key").value = config.tmdb_key;
+  renderHidden();
+  $("#settings-modal").classList.remove("hidden");
+};
+
+$("#close-settings").onclick = () => $("#settings-modal").classList.add("hidden");
+$("#settings-modal").onclick = (e) => {
+  if (e.target.id === "settings-modal") $("#settings-modal").classList.add("hidden");
+};
+
+$("#save-settings").onclick = async () => {
+  config = {
+    folder: $("#cfg-folder").value.trim() || config.folder,
+    tmdb_key: $("#cfg-key").value.trim(),
+    mpv_path: $("#cfg-mpv").value.trim() || null,
+  };
+  await invoke("save_config", { config });
+  $("#settings-modal").classList.add("hidden");
+  await scan();
+};
+
+$("#export-data").onclick = async () => {
+  try {
+    const path = await invoke("export_user");
+    $("#data-msg").textContent = `Saved to ${path}`;
+  } catch (e) {
+    $("#data-msg").textContent = String(e);
+  }
+};
+
+$("#import-data").onclick = () => $("#import-file").click();
+
+$("#import-file").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    user = await invoke("import_user", { json: await file.text() });
+    watchlist = new Set(user.watchlist);
+    watched = new Set(user.watched);
+    positions = user.progress || {};
+    render();
+    $("#data-msg").textContent = "Imported.";
+  } catch (err) {
+    $("#data-msg").textContent = String(err);
+  }
+  e.target.value = "";
+};
 
