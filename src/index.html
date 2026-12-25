@@ -153,3 +153,48 @@
 
   </div>
   </div>
+
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card small">
+      <button class="close" id="close-settings">✕</button>
+      <h2>Settings</h2>
+      <label>Movies folder<input id="cfg-folder" /></label>
+      <label>mpv path (blank = auto-detect)<input id="cfg-mpv" placeholder="auto-detect" /></label>
+      <label>TMDb API key<input id="cfg-key" /></label>
+      <label>Hidden titles</label>
+      <div id="hidden-list" class="coll-list"></div>
+      <div class="data-row">
+        <button class="ghost" id="export-data">Export data</button>
+        <button class="ghost" id="import-data">Import data</button>
+        <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
+      </div>
+      <p class="hint" id="data-msg"></p>
+      <div class="actions"><button class="play" id="save-settings">Save &amp; Rescan</button></div>
+    </div>
+  </div>
+
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-card small">
+      <button class="close" id="close-edit">✕</button>
+      <h2>Edit details</h2>
+      <label>Title<input id="edit-title" /></label>
+      <label>Year<input id="edit-year" type="number" min="1900" max="2099" /></label>
+      <label>Poster URL<input id="edit-poster" placeholder="Leave blank to keep current" /></label>
+      <label>Backdrop URL<input id="edit-backdrop" placeholder="Leave blank to keep current" /></label>
+      <div class="data-row">
+        <button class="ghost" id="edit-hide">Hide from library</button>
+        <button class="ghost" id="edit-reset">Reset</button>
+        <button class="play" id="edit-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="coll-modal" class="modal hidden">
+    <div class="modal-card small">
+      <button class="close" id="close-coll">✕</button>
+      <h2>Collections</h2>
+      <div id="coll-list" class="coll-list"></div>
+      <label>New collection<input id="coll-name" placeholder="e.g. Halloween night" /></label>
+      <div class="actions"><button class="ghost" id="coll-create">Create</button></div>
+    </div>
+  </div>
