@@ -726,4 +726,48 @@ function renderSeasonPicker(s) {
     menu.appendChild(b);
   });
 }
+
+async function renderEpisodes(s) {
+  const list = $("#episode-list");
+  const local = s.episodes.filter((e) => e.season === activeSeason);
+  const key = `${s.tmdb_id}:${activeSeason}`;
+
+  if (seasonInfo[key] === undefined && s.tmdb_id) {
+    list.innerHTML = `<p class="loading">Loading episodes…</p>`;
+    try {
+      seasonInfo[key] = await invoke("fetch_season", {
+        tmdbId: s.tmdb_id,
+        season: activeSeason,
+        apiKey: config.tmdb_key,
+      });
+    } catch {
+      seasonInfo[key] = [];
+    }
+  }
+  if (currentSeries !== s) return;
+
+  const info = seasonInfo[key] || [];
+  const label = (x) => `${s.title} S${pad2(x.season)}E${pad2(x.episode)}`;
+  list.innerHTML = "";
+  local.forEach((e) => {
+    const meta = info.find((x) => x.episode === e.episode);
+    const card = document.createElement("div");
+    card.className = "ep";
+    card.innerHTML = `
+      <div class="ep-thumb"${meta?.still ? ` style="background-image:url(${meta.still})"` : ""}>${
+      meta?.still ? "" : "E" + e.episode
+    }</div>
+      <div class="ep-info">
+        <div class="ep-num">S${pad2(e.season)}E${pad2(e.episode)}</div>
+        <div class="ep-name">${esc(meta?.name || "Episode " + e.episode)}</div>
+        <div class="ep-over">${esc(meta?.overview || "")}</div>
+      </div>
+      <button class="ep-play">▶</button>`;
+    card.onclick = () => {
+      // s.episodes is sorted across seasons, so the player rolls into the next season.
+      playFile(e.path, label(e), s);
+    };
+    list.appendChild(card);
+  });
+}
 
