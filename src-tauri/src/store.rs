@@ -84,3 +84,52 @@ pub struct LibraryMeta {
     #[serde(default)]
     pub last_scan: i64,
 }
+
+pub fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+fn user_path() -> PathBuf {
+    crate::config::dir().join("user.json")
+}
+
+fn meta_path() -> PathBuf {
+    crate::config::dir().join("library.json")
+}
+
+fn backup_dir() -> PathBuf {
+    crate::config::dir().join("backups")
+}
+
+/// Write through a temp file and rename over the target, so a crash mid-write
+/// leaves the previous file intact instead of a truncated one.
+pub fn write_atomic(path: &Path, data: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("tmp");
+    {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(data.as_bytes())?;
+        f.sync_all()?;
+    }
+    std::fs::rename(&tmp, path)
+}
+
+fn backup(path: &Path, tag: &str) {
+    let dir = backup_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("data");
+    let _ = std::fs::copy(path, dir.join(format!("{stem}-{tag}-{}.json", now())));
+}
+
+/// Copy the current user file aside before an import or migration touches it.
+pub fn backup_user(tag: &str) {
+    let path = user_path();
+    if path.exists() {
+        backup(&path, tag);
+    }
+}
