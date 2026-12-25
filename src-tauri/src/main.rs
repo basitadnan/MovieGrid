@@ -54,3 +54,23 @@ fn save_config(state: tauri::State<'_, AppState>, config: Config) {
     config.save();
     *state.config.lock().unwrap() = config;
 }
+
+#[tauri::command]
+fn load_subtitle(path: String) -> Option<String> {
+    subs::load(&path)
+}
+
+#[tauri::command]
+fn load_user() -> store::User {
+    store::load_user()
+}
+
+#[tauri::command]
+fn save_user(user: store::User) {
+    user.save();
+}
+
+#[tauri::command]
+fn load_library_meta() -> store::LibraryMeta {
+    store::load_meta()
+}
