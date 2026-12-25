@@ -102,4 +102,38 @@ async function migrateLocalStorage() {
   localStorage.removeItem(WATCH_KEY);
   localStorage.removeItem(POS_KEY);
 }
+
+function toggleWatch(item, kind) {
+  const id = idOf(item, kind);
+  watchlist.has(id) ? watchlist.delete(id) : watchlist.add(id);
+  saveUser();
+  render();
+  syncMovieButtons();
+}
+
+function prefs() {
+  return (user && user.prefs) || { sort: "", genre: "", watched: "" };
+}
+
+// A show counts as watched only when every episode is.
+function isWatched(x, kind) {
+  if (kind === "tv") return x.episodes.length > 0 && x.episodes.every((e) => watched.has(e.path));
+  return watched.has(idOf(x, "movie"));
+}
+
+function itemStamp(it) {
+  if (it.episodes) {
+    return it.episodes.reduce((max, e) => Math.max(max, meta.first_seen[e.path] || 0), 0);
+  }
+  return meta.first_seen[it.path] || 0;
+}
+
+function sortCmp() {
+  const s = prefs().sort || "title";
+  const byTitle = (a, b) => a.title.localeCompare(b.title);
+  if (s === "added") return (a, b) => itemStamp(b) - itemStamp(a) || byTitle(a, b);
+  if (s === "year") return (a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b);
+  if (s === "rating") return (a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b);
+  return byTitle;
+}
 
