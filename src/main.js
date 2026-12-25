@@ -279,4 +279,22 @@ function continueCard(e) {
 }
 
 // Home preview: newest files first, using the first-seen stamps kept in
-// library.json. Shows take the newest stamp of any episode.
+// library.json. Shows take the newest stamp of any episode.
+function recentlyAdded(limit = 10) {
+  const stamp = (p) => meta.first_seen[p] || 0;
+  const rows = [];
+  library.movies.forEach((m) => {
+    const t = stamp(m.path);
+    if (t) rows.push([t, m, "movie"]);
+  });
+  library.series.forEach((s) => {
+    const t = s.episodes.reduce((max, e) => Math.max(max, stamp(e.path)), 0);
+    if (t) rows.push([t, s, "tv"]);
+  });
+  return rows
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, limit)
+    .map(([, it, kind]) => [it, kind]);
+}
+
+// User collections first, then TMDb franchises that have 2+ local titles.
