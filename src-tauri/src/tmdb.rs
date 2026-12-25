@@ -422,3 +422,29 @@ fn hit_year(h: &Hit) -> Option<u16> {
         .filter(|d| d.len() >= 4)
         .and_then(|d| d[..4].parse().ok())
 }
+
+fn genres(h: &Hit) -> Vec<String> {
+    h.genre_ids
+        .as_ref()
+        .map(|ids| {
+            ids.iter()
+                .filter_map(|id| genre(*id))
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+async fn download(client: &reqwest::Client, url: &str) -> Option<String> {
+    let bytes = client
+        .get(url)
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?
+        .bytes()
+        .await
+        .ok()?;
+    Some(format!("data:image/jpeg;base64,{}", STANDARD.encode(&bytes)))
+}
