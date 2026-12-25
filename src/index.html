@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MovieGrid</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="dot"></span><span class="brand-text">MOVIEGRID</span></div>
+      <nav class="side-nav">
+        <button class="nav-btn active" data-view="home" data-icon="⌂" title="Home">Home</button>
+        <button class="nav-btn" data-view="movies" data-icon="▭" title="Movies">Movies</button>
+        <button class="nav-btn" data-view="animated" data-icon="✦" title="Animated">Animated</button>
+        <button class="nav-btn" data-view="tv" data-icon="▣" title="TV Shows">TV Shows</button>
+        <button class="nav-btn" data-view="continue" data-icon="▶" title="Continue Watching">Continue Watching</button>
+        <button class="nav-btn" data-view="collections" data-icon="▦" title="Collections">Collections</button>
+        <button class="nav-btn" data-view="watchlist" data-icon="♡" title="Watchlist">Watchlist</button>
+      </nav>
+      <div class="side-foot">
+        <button id="rescan" data-icon="⟳" title="Rescan folder">Rescan</button>
+        <button id="settings" data-icon="⚙" title="Settings">Settings</button>
+        <button id="side-toggle" class="side-toggle" title="Collapse sidebar"><span>«</span></button>
+      </div>
+    </aside>
+
+    <div class="shell-main">
+      <header class="topbar">
+        <input id="search" type="search" placeholder="Search movies & shows…" autocomplete="off" />
+      </header>
+
+      <main id="main-view">
+        <section id="hero" class="hero hidden"></section>
+
+        <div id="filters" class="filters hidden">
+          <select id="sort">
+            <option value="title">Title A–Z</option>
+            <option value="added">Recently added</option>
+            <option value="year">Newest first</option>
+            <option value="rating">Highest rated</option>
+          </select>
+          <select id="genre"></select>
+          <select id="fwatched">
+            <option value="">All titles</option>
+            <option value="unwatched">Unwatched</option>
+            <option value="watched">Watched</option>
+          </select>
+        </div>
+
+        <section class="row hidden" id="row-recent">
+          <div class="row-head"><h2>Recently Added</h2><span id="count-recent" class="count"></span></div>
+          <div id="grid-recent" class="recent-row"></div>
+        </section>
+
+        <section class="row hidden" id="row-continue">
+          <div class="row-head"><h2>Continue Watching</h2><span id="count-continue" class="count"></span></div>
+          <div id="grid-continue" class="page-grid"></div>
+        </section>
+
+        <section class="row hidden" id="row-collections">
+          <div class="row-head"><h2>Collections</h2><span id="count-coll" class="count"></span></div>
+          <div id="grid-collections" class="page-grid wide"></div>
+        </section>
+
+        <section class="row hidden" id="row-movies">
+          <div class="row-head"><h2>Movies</h2><span id="count" class="count"></span></div>
+          <div class="posters" id="grid-movies"></div>
+        </section>
+
+        <section class="row hidden" id="row-animated">
+          <div class="row-head"><h2>Animated</h2><span id="count-animated" class="count"></span></div>
+          <div class="posters" id="grid-animated"></div>
+        </section>
+
+        <section class="row hidden" id="row-series">
+          <div class="row-head"><h2>TV Shows</h2><span id="count-series" class="count"></span></div>
+          <div class="posters" id="grid-series"></div>
+        </section>
+
+        <section class="row hidden" id="row-watch">
+          <div class="row-head"><h2>Watchlist</h2><span id="count-watch" class="count"></span></div>
+          <div class="posters" id="grid-watch"></div>
+        </section>
+
+        <p id="empty" class="empty hidden">Nothing found. Check the folder in Settings.</p>
+      </main>
