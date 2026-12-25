@@ -207,4 +207,76 @@ function card(item, kind) {
   return el;
 }
 
-// Everything with a saved position that is still in the library, newest first.
+// Everything with a saved position that is still in the library, newest first.
+function continueEntries() {
+  const out = [];
+  const add = (path, play, title, sub, art) => {
+    const p = positions[path];
+    if (!p || !p.pos || p.pos < 5) return;
+    if (watched.has(idOf(play, "movie"))) return;
+    out.push({ path, play, title, sub, art, updated: p.updated || 0, pos: p.pos, dur: p.dur || 0 });
+  };
+
+  library.movies.forEach((m) => {
+    const p = positions[m.path];
+    if (!p) return;
+    add(m.path, m, m.title, `Resume ${fmt(p.pos)}`, m.backdrop || m.poster);
+  });
+  library.series.forEach((s) => {
+    const label = (x) => `${s.title} S${pad2(x.season)}E${pad2(x.episode)}`;
+    s.episodes.forEach((e) =>
+      add(
+        e.path,
+        { path: e.path, title: label(e), series: s },
+        s.title,
+        `S${pad2(e.season)}E${pad2(e.episode)}`,
+        s.backdrop || s.poster
+      )
+    );
+  });
+  return out.sort((a, b) => b.updated - a.updated).slice(0, 10);
+}
+
+function continueCard(e) {
+  const el = document.createElement("div");
+  el.className = "cw-card";
+  const pct = e.dur ? Math.min(100, (e.pos / e.dur) * 100) : 0;
+
+  const thumb = document.createElement("div");
+  thumb.className = "cw-thumb";
+  if (e.art) thumb.style.backgroundImage = `url(${e.art})`;
+  thumb.innerHTML = `
+    <div class="cw-play">▶</div>
+    <button class="cw-remove" title="Remove from Continue Watching">✕</button>`;
+  el.appendChild(thumb);
+
+  // Progress sits under the artwork so it never covers the image.
+  const bar = document.createElement("div");
+  bar.className = "cw-progress";
+  bar.innerHTML = `<span style="width:${pct}%"></span>`;
+  el.appendChild(bar);
+
+  const title = document.createElement("div");
+  title.className = "cw-title";
+  title.textContent = e.title;
+  el.appendChild(title);
+
+  if (e.sub) {
+    const sub = document.createElement("div");
+    sub.className = "cw-sub";
+    sub.textContent = e.sub;
+    el.appendChild(sub);
+  }
+
+  el.onclick = () => openPlayer(e.play);
+  thumb.querySelector(".cw-remove").onclick = (ev) => {
+    ev.stopPropagation();
+    delete positions[e.path];
+    saveUser();
+    render();
+  };
+  return el;
+}
+
+// Home preview: newest files first, using the first-seen stamps kept in
+// library.json. Shows take the newest stamp of any episode.
