@@ -913,4 +913,87 @@ function fmt(sec) {
   const mm = h ? String(m).padStart(2, "0") : m;
   return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
 }
+
+const video = $("#video");
+
+video.addEventListener("loadedmetadata", () => {
+  const p = currentMovie && positions[currentMovie.path];
+  if (p) {
+    // Old migrated rows have no duration yet; fill it in once we know it.
+    if (!p.dur && video.duration) {
+      p.dur = video.duration;
+      saveUser();
+    }
+    if (p.pos && p.pos < (video.duration || p.dur || 0) - 15) {
+      video.currentTime = p.pos;
+    }
+  }
+  video.play().catch(() => {});
+});
+video.addEventListener("play", () => {
+  $("#player").classList.remove("paused");
+  $("#p-toggle").textContent = "⏸";
+});
+video.addEventListener("pause", () => {
+  $("#player").classList.add("paused");
+  $("#p-toggle").textContent = "▶";
+});
+video.addEventListener("timeupdate", () => {
+  const d = video.duration || 0;
+  if (d) $("#p-seek").value = String(Math.round((video.currentTime / d) * 1000));
+  $("#p-time").textContent = `${fmt(video.currentTime)} / ${fmt(d)}`;
+  if (d && video.currentTime / d >= 0.95) {
+    if (!completedThisPlayback) completeCurrent();
+    return;
+  }
+  savePosition(false);
+});
+video.addEventListener("ended", completeCurrent);
+video.addEventListener("error", () => {
+  if (currentMovie) $("#p-error").classList.remove("hidden");
+});
+
+$("#p-back").onclick = closePlayer;
+$("#p-toggle").onclick = () => (video.paused ? video.play() : video.pause());
+$("#p-seek").oninput = () => {
+  if (video.duration) video.currentTime = (Number($("#p-seek").value) / 1000) * video.duration;
+};
+
+const VOL_KEY = "moviegrid.volume";
+
+function setVolume(v) {
+  video.volume = Math.min(1, Math.max(0, v));
+  video.muted = video.volume === 0;
+  $("#p-vol").value = String(Math.round(video.volume * 100));
+  $("#p-mute").textContent = video.muted ? "🔇" : "🔊";
+  localStorage.setItem(VOL_KEY, String(video.volume));
+}
+
+const savedVol = localStorage.getItem(VOL_KEY);
+if (savedVol !== null && Number.isFinite(Number(savedVol))) setVolume(Number(savedVol));
+
+$("#p-vol").oninput = () => setVolume(Number($("#p-vol").value) / 100);
+$("#p-mute").onclick = () => {
+  video.muted = !video.muted;
+  $("#p-mute").textContent = video.muted ? "🔇" : "🔊";
+};
+$("#p-next").onclick = () => {
+  const n = nextOf(currentMovie);
+  if (n) openPlayer(n);
+};
+video.onclick = () => (video.paused ? video.play() : video.pause());
+video.ondblclick = () => $("#p-full").click();
+$("#p-cc").onclick = () => {
+  const track = video.textTracks[0];
+  if (!track) return;
+  const show = track.mode !== "showing";
+  track.mode = show ? "showing" : "hidden";
+  $("#p-cc").classList.toggle("on", show);
+};
+$("#p-full").onclick = () => {
+  const fs = !document.body.classList.contains("fs");
+  document.body.classList.toggle("fs", fs);
+  setFullscreen(fs);
+};
+$("#p-mpv").onclick = () => currentMovie && playInMpv(currentMovie);
 
