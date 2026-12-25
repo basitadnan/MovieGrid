@@ -177,3 +177,65 @@ pub fn load_user() -> User {
 
 /// Keep the first-seen time already on record, seed new files from their
 /// modified time, and drop paths that are gone from the library.
+fn merge_first_seen(
+    prev: &BTreeMap<String, i64>,
+    paths: &[String],
+    fallback: impl Fn(&str) -> i64,
+) -> BTreeMap<String, i64> {
+    let mut out = BTreeMap::new();
+    for p in paths {
+        let ts = prev
+            .get(p)
+            .copied()
+            .filter(|t| *t > 0)
+            .unwrap_or_else(|| fallback(p));
+        out.insert(p.clone(), ts);
+    }
+    out
+}
+
+fn file_time(path: &str) -> i64 {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Record when each local file first appeared, so "Recently Added" survives
+/// restarts and rescans.
+pub fn stamp_first_seen(library: &crate::scan::Library) {
+    let mut meta = load_meta();
+    let mut paths: Vec<String> = library.movies.iter().map(|m| m.path.clone()).collect();
+    for s in &library.series {
+        paths.extend(s.episodes.iter().map(|e| e.path.clone()));
+    }
+    meta.first_seen = merge_first_seen(&meta.first_seen, &paths, file_time);
+    meta.last_scan = now();
+    meta.save();
+}
+
+pub fn load_meta() -> LibraryMeta {
+    let path = meta_path();
+    let Ok(s) = std::fs::read_to_string(&path) else {
+        let mut fresh = LibraryMeta::default();
+        fresh.version = META_VERSION;
+        return fresh;
+    };
+    let mut meta = match serde_json::from_str::<LibraryMeta>(&s) {
+        Ok(m) => m,
+        Err(_) => {
+            backup(&path, "corrupt");
+            let mut fresh = LibraryMeta::default();
+            fresh.version = META_VERSION;
+            return fresh;
+        }
+    };
+    if meta.version < META_VERSION {
+        backup(&path, &format!("v{}", meta.version));
+        meta.version = META_VERSION;
+        meta.save();
+    }
+    meta
+}
