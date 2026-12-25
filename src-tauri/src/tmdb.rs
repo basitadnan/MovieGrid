@@ -128,3 +128,99 @@ async fn fetch_season(
 
 /// TMDb merges some shows' cours into a single season. When the requested season
 /// doesn't exist, return the show's only real season (if it has exactly one).
+async fn only_season(client: &reqwest::Client, tmdb_id: u32, key: &str) -> Option<u32> {
+    let url = format!("https://api.themoviedb.org/3/tv/{tmdb_id}");
+    let resp = client
+        .get(url)
+        .query(&[("api_key", key)])
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    let show: ShowResponse = resp.json().await.ok()?;
+    let mut nums: Vec<u32> = show
+        .seasons
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| s.season_number)
+        .filter(|n| *n > 0)
+        .collect();
+    nums.sort();
+    nums.dedup();
+    if nums.len() == 1 {
+        Some(nums[0])
+    } else {
+        None
+    }
+}
+
+pub async fn season(tmdb_id: u32, season: u32, api_key: &str) -> Vec<EpisodeInfo> {
+    if api_key.trim().is_empty() {
+        return Vec::new();
+    }
+    let cache_key = format!("season:{tmdb_id}:{season}");
+    if let Some(cached) = load_cache::<Vec<EpisodeInfo>>(&cache_key) {
+        return cached;
+    }
+    let Ok(client) = reqwest::Client::builder()
+        .user_agent("MovieGrid/0.1")
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(15))
+        .build()
+    else {
+        return Vec::new();
+    };
+
+    let data = match fetch_season(&client, tmdb_id, season, api_key).await {
+        Some(data) => data,
+        None => {
+            let Some(alt) = only_season(&client, tmdb_id, api_key).await else {
+                return Vec::new();
+            };
+            match fetch_season(&client, tmdb_id, alt, api_key).await {
+                Some(data) => data,
+                None => return Vec::new(),
+            }
+        }
+    };
+
+    let mut out = Vec::new();
+    for e in data.episodes.unwrap_or_default() {
+        let still = match e.still_path.as_deref() {
+            Some(p) => download(&client, &format!("https://image.tmdb.org/t/p/w300{p}")).await,
+            None => None,
+        };
+        out.push(EpisodeInfo {
+            episode: e.episode_number,
+            name: e.name.unwrap_or_else(|| format!("Episode {}", e.episode_number)),
+            overview: e.overview.filter(|s| !s.is_empty()),
+            still,
+            air_date: e.air_date,
+        });
+    }
+    save_cache(&cache_key, &out);
+    out
+}
+
+pub async fn enrich(mut lib: Library, api_key: &str) -> Library {
+    if api_key.trim().is_empty() {
+        return lib;
+    }
+    let Ok(client) = reqwest::Client::builder()
+        .user_agent("MovieGrid/0.1")
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(15))
+        .build()
+    else {
+        return lib;
+    };
+
+    for m in lib.movies.iter_mut() {
+        enrich_movie(&client, api_key, m).await;
+    }
+    for s in lib.series.iter_mut() {
+        enrich_series(&client, api_key, s).await;
+    }
+    lib
+}
