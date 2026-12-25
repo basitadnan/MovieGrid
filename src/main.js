@@ -410,4 +410,26 @@ function renderCollModal() {
     list.appendChild(b);
   });
 }
+
+function fillGrid(id, pairs) {
+  const grid = $(id);
+  grid.innerHTML = "";
+  pairs.forEach(([it, kind]) => grid.appendChild(card(it, kind)));
+}
+
+function fillFilters() {
+  const genres = [...new Set([...library.movies, ...library.series].flatMap((x) => x.genres || []))].sort();
+  const p = prefs();
+  if (p.genre && !genres.includes(p.genre)) {
+    p.genre = "";
+    saveUser();
+  }
+
+  const sel = $("#genre");
+  const have = [...sel.options].slice(1).map((o) => o.value);
+  if (have.length === genres.length && have.every((g, i) => g === genres[i])) return;
+
+  sel.innerHTML =
+    `<option value="">All genres</option>` + genres.map((g) => `<option>${esc(g)}</option>`).join("");
+}
 
