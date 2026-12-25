@@ -167,4 +167,44 @@ function filtered() {
     saved,
   };
 }
-
+
+function card(item, kind) {
+  const el = document.createElement("div");
+  el.className = "card";
+
+  const poster = document.createElement("div");
+  poster.className = "poster";
+  if (item.poster) poster.style.backgroundImage = `url(${item.poster})`;
+  else poster.textContent = item.title;
+  el.appendChild(poster);
+
+  const heart = document.createElement("button");
+  heart.className = "heart" + (isSaved(item, kind) ? " on" : "");
+  heart.textContent = isSaved(item, kind) ? "♥" : "♡";
+  heart.onclick = (e) => {
+    e.stopPropagation();
+    toggleWatch(item, kind);
+  };
+  el.appendChild(heart);
+
+  if (kind === "movie" && !watched.has(idOf(item, "movie"))) {
+    const p = positions[item.path];
+    if (p && p.dur > 0 && p.pos > 0) {
+      const bar = document.createElement("div");
+      bar.className = "progress";
+      bar.innerHTML = `<span style="width:${Math.min(100, (p.pos / p.dur) * 100)}%"></span>`;
+      poster.appendChild(bar);
+    }
+  }
+
+  const cap = document.createElement("div");
+  cap.className = "caption";
+  const extra = kind === "tv" ? `${item.episodes.length} eps` : item.year ?? "";
+  cap.innerHTML = `<span class="t">${esc(item.title)}</span><span class="y">${esc(extra)}</span>`;
+  el.appendChild(cap);
+
+  el.onclick = () => (kind === "tv" ? openSeries(item) : openMovie(item));
+  return el;
+}
+
+// Everything with a saved position that is still in the library, newest first.
