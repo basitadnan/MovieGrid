@@ -136,4 +136,35 @@ function sortCmp() {
   if (s === "rating") return (a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b);
   return byTitle;
 }
+
+function filtered() {
+  const q = $("#search").value.trim().toLowerCase();
+  const p = prefs();
+  const ok = (x, kind) =>
+    (!q || x.title.toLowerCase().includes(q)) &&
+    (!p.genre || (x.genres || []).includes(p.genre)) &&
+    (!p.watched || (p.watched === "watched") === isWatched(x, kind));
+
+  const cmp = sortCmp();
+  const movies = library.movies.filter((m) => ok(m, "movie")).sort(cmp);
+  const series = library.series.filter((s) => ok(s, "tv")).sort(cmp);
+  const isAnim = (x) => (x.genres || []).includes("Animation");
+
+  const animated = [
+    ...movies.filter(isAnim).map((m) => [m, "movie"]),
+    ...series.filter(isAnim).map((s) => [s, "tv"]),
+  ].sort((a, b) => cmp(a[0], b[0]));
+
+  const saved = [
+    ...movies.filter((m) => isSaved(m, "movie")).map((m) => [m, "movie"]),
+    ...series.filter((s) => isSaved(s, "tv")).map((s) => [s, "tv"]),
+  ].sort((a, b) => cmp(a[0], b[0]));
+
+  return {
+    movies: movies.map((m) => [m, "movie"]),
+    series: series.map((s) => [s, "tv"]),
+    animated,
+    saved,
+  };
+}
 
