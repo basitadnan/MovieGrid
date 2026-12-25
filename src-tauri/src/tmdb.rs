@@ -224,3 +224,174 @@ pub async fn enrich(mut lib: Library, api_key: &str) -> Library {
     }
     lib
 }
+
+async fn enrich_movie(client: &reqwest::Client, key: &str, m: &mut Movie) {
+    let cache_key = format!("movie:{}|{:?}", m.title.to_lowercase(), m.year);
+    let cached = load_cache::<Movie>(&cache_key);
+
+    if let Some(c) = &cached {
+        if c.v >= SCHEMA {
+            let path = m.path.clone();
+            *m = c.clone();
+            m.path = path;
+            return;
+        }
+    }
+
+    // Upgrade from an older cache: keep its artwork and TMDb id, fetch only the
+    // fields that schema didn't have.
+    let mut base = cached.unwrap_or_else(|| m.clone());
+    let mut hit_poster = None;
+    let mut hit_backdrop = None;
+
+    if base.tmdb_id.is_none() {
+        if let Some(hit) = search(client, key, "movie", &m.title, m.year).await {
+            base.tmdb_id = Some(hit.id);
+            base.plot = hit.overview.clone().filter(|s| !s.is_empty());
+            base.rating = hit.vote_average;
+            if base.year.is_none() {
+                base.year = hit_year(&hit);
+            }
+            base.genres = genres(&hit);
+            hit_poster = hit.poster_path.clone();
+            hit_backdrop = hit.backdrop_path.clone();
+        }
+    }
+
+    let mut detail_poster = None;
+    let mut detail_backdrop = None;
+    if let Some(id) = base.tmdb_id {
+        if let Some(d) = fetch_details(client, id, key).await {
+            detail_poster = d.poster_path.clone();
+            detail_backdrop = d.backdrop_path.clone();
+            base.runtime = d.runtime;
+            base.studios = d
+                .production_companies
+                .unwrap_or_default()
+                .into_iter()
+                .map(|c| c.name)
+                .collect();
+            if let Some(c) = d.belongs_to_collection {
+                base.collection_id = Some(c.id);
+                base.collection_name = Some(c.name);
+            }
+            if let Some(credits) = d.credits {
+                base.director = credits
+                    .crew
+                    .unwrap_or_default()
+                    .into_iter()
+                    .find(|c| c.job.as_deref() == Some("Director"))
+                    .map(|c| c.name);
+                let mut people = Vec::new();
+                for c in credits.cast.unwrap_or_default().into_iter().take(8) {
+                    let photo = match c.profile_path.as_deref() {
+                        Some(p) => {
+                            download(client, &format!("https://image.tmdb.org/t/p/w185{p}")).await
+                        }
+                        None => None,
+                    };
+                    people.push(Person {
+                        name: c.name,
+                        role: c.character.filter(|s| !s.is_empty()),
+                        photo,
+                    });
+                }
+                base.cast = people;
+            }
+        }
+    }
+
+    let (poster, poster_ok) = keep_or_download(
+        client,
+        base.poster.take(),
+        detail_poster.or(hit_poster).as_deref(),
+        "w500",
+    )
+    .await;
+    let (backdrop, backdrop_ok) = keep_or_download(
+        client,
+        base.backdrop.take(),
+        detail_backdrop.or(hit_backdrop).as_deref(),
+        "w1280",
+    )
+    .await;
+    base.poster = poster;
+    base.backdrop = backdrop;
+
+    base.v = SCHEMA;
+    base.path = m.path.clone();
+    // a failed artwork download is not cached, so it retries next launch
+    if base.tmdb_id.is_some() && poster_ok && backdrop_ok {
+        save_cache(&cache_key, &base);
+    }
+    *m = base;
+}
+
+async fn enrich_series(client: &reqwest::Client, key: &str, s: &mut Series) {
+    let cache_key = format!("tv:{}|{:?}", s.title.to_lowercase(), s.year);
+    if let Some(cached) = load_cache::<Series>(&cache_key) {
+        let path = s.path.clone();
+        let episodes = s.episodes.clone();
+        *s = cached;
+        s.path = path;
+        s.episodes = episodes;
+        return;
+    }
+    if let Some(hit) = search(client, key, "tv", &s.title, s.year).await {
+        s.tmdb_id = Some(hit.id);
+        s.plot = hit.overview.clone().filter(|x| !x.is_empty());
+        s.rating = hit.vote_average;
+        if s.year.is_none() {
+            s.year = hit_year(&hit);
+        }
+        s.genres = genres(&hit);
+        let wants_poster = hit.poster_path.is_some();
+        if let Some(p) = hit.poster_path.as_deref() {
+            s.poster = download(client, &format!("https://image.tmdb.org/t/p/w500{p}")).await;
+        }
+        if let Some(p) = hit.backdrop_path.as_deref() {
+            s.backdrop = download(client, &format!("https://image.tmdb.org/t/p/w1280{p}")).await;
+        }
+        // a failed poster download is not cached, so it retries next launch
+        if !wants_poster || s.poster.is_some() {
+            save_cache(&cache_key, s);
+        }
+    }
+}
+
+async fn search(
+    client: &reqwest::Client,
+    key: &str,
+    kind: &str,
+    title: &str,
+    year: Option<u16>,
+) -> Option<Hit> {
+    let url = format!("https://api.themoviedb.org/3/search/{kind}");
+    let mut req = client.get(url).query(&[
+        ("api_key", key),
+        ("query", title),
+        ("include_adult", "false"),
+    ]);
+    if let Some(y) = year {
+        req = req.query(&[("year", y.to_string())]);
+    }
+    let resp = req.send().await.ok()?.error_for_status().ok()?;
+    let data: SearchResponse = resp.json().await.ok()?;
+    data.results.into_iter().next()
+}
+
+async fn fetch_details(client: &reqwest::Client, id: u32, key: &str) -> Option<MovieDetails> {
+    let url = format!("https://api.themoviedb.org/3/movie/{id}");
+    let resp = client
+        .get(url)
+        .query(&[("api_key", key), ("append_to_response", "credits")])
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    resp.json::<MovieDetails>().await.ok()
+}
+
+/// Reuse an image already cached as a data URL; only download when it's absent
+/// or invalid. Returns (image, downloaded_or_nothing_expected).
