@@ -158,3 +158,18 @@ body {
 .sidebar.collapsed .nav-btn.active::after { left: -3px; }
 .sidebar.collapsed .side-toggle { text-align: center; }
 .sidebar.collapsed .side-toggle span { transform: rotate(180deg); }
+
+#search {
+  background: #ffffff10;
+  border: 1px solid #ffffff18;
+  color: var(--text);
+  padding: 9px 14px;
+  border-radius: 20px;
+  width: 240px;
+  min-width: 0;
+  flex: 0 1 240px;
+  outline: none;
+  font-size: 13px;
+}
+
+#search:focus { border-color: #ffffff45; }
