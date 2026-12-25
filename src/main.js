@@ -1272,4 +1272,54 @@ $("#import-file").onchange = async (e) => {
   }
   e.target.value = "";
 };
-
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("#season-menu").classList.contains("hidden")) {
+      $("#season-menu").classList.add("hidden");
+      return;
+    }
+    if (!$("#player").classList.contains("hidden")) {
+      closePlayer();
+      return;
+    }
+    if (currentSeries) {
+      closeSeries();
+      return;
+    }
+    if (currentMoviePage) {
+      closeMovie();
+      return;
+    }
+    $("#settings-modal").classList.add("hidden");
+  }
+  if ($("#player").classList.contains("hidden")) return;
+  if (e.target === $("#p-seek") && e.key.startsWith("Arrow")) return;
+  if (e.key === " ") {
+    e.preventDefault();
+    video.paused ? video.play() : video.pause();
+  }
+  if (e.key === "ArrowRight") video.currentTime += 10;
+  if (e.key === "ArrowLeft") video.currentTime -= 10;
+  if (e.key === "ArrowUp") {
+    e.preventDefault();
+    setVolume(video.volume + 0.05);
+  }
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    setVolume(video.volume - 0.05);
+  }
+  if (e.key === "c" || e.key === "C") $("#p-cc").click();
+  if (e.key === "m" || e.key === "M") $("#p-mute").click();
+  if (e.key === "f" || e.key === "F") $("#p-full").click();
+  if (e.key === "n" || e.key === "N") $("#p-next").click();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== $("#search")) {
+    e.preventDefault();
+    $("#search").focus();
+  }
+});
+
+boot();
