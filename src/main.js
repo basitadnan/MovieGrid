@@ -31,4 +31,16 @@ function esc(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])
   );
 }
-
+
+function saveUser() {
+  if (!user) return;
+  user.watchlist = [...watchlist];
+  user.watched = [...watched];
+  user.progress = positions;
+  user.collections = collections;
+  user.overrides = overrides;
+  invoke("save_user", { user }).catch(() => {});
+}
+
+// Manual edits win over TMDb. Hidden paths are pulled out of the library so
+// every view (grids, hero, recent, collections, similar) stays consistent.
