@@ -395,3 +395,22 @@ async fn fetch_details(client: &reqwest::Client, id: u32, key: &str) -> Option<M
 
 /// Reuse an image already cached as a data URL; only download when it's absent
 /// or invalid. Returns (image, downloaded_or_nothing_expected).
+async fn keep_or_download(
+    client: &reqwest::Client,
+    existing: Option<String>,
+    path: Option<&str>,
+    size: &str,
+) -> (Option<String>, bool) {
+    if let Some(e) = existing {
+        if e.starts_with("data:image/") && e.len() > 1024 {
+            return (Some(e), true);
+        }
+    }
+    match path {
+        Some(p) => match download(client, &format!("https://image.tmdb.org/t/p/{size}{p}")).await {
+            Some(img) => (Some(img), true),
+            None => (None, false),
+        },
+        None => (None, true),
+    }
+}
