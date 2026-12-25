@@ -1,0 +1,22 @@
+:root {
+  --bg: #0b0b10;
+  --panel: #15151f;
+  --text: #f2f2f5;
+  --muted: #9a9aa8;
+  --accent: #e50914;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+.hidden { display: none !important; }
+
+.shell { display: flex; min-height: 100vh; }
+.shell-main { flex: 1; min-width: 0; }
