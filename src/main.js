@@ -665,4 +665,65 @@ function closeMovie() {
   $("#main-view").classList.remove("hidden");
   window.scrollTo(0, 0);
 }
+
+/* ---------- series page ---------- */
+
+const pad2 = (n) => String(n).padStart(2, "0");
+let currentSeries = null;
+let activeSeason = 1;
+const seasonInfo = {};
+
+function seasonsOf(s) {
+  return [...new Set(s.episodes.map((e) => e.season))].sort((a, b) => a - b);
+}
+
+function openSeries(s) {
+  currentSeries = s;
+  activeSeason = seasonsOf(s)[0] || 1;
+  $("#main-view").classList.add("hidden");
+  $("#series-page").classList.remove("hidden");
+  window.scrollTo(0, 0);
+
+  $("#series-hero").style.backgroundImage = s.backdrop
+    ? `url(${s.backdrop})`
+    : s.poster
+    ? `url(${s.poster})`
+    : "";
+  $("#series-title").textContent = s.title;
+  const genres = (s.genres || []).map((g) => `<span class="chip">${esc(g)}</span>`).join("");
+  const score = s.rating ? `<span class="score">★ ${s.rating.toFixed(1)}</span>` : "";
+  const year = s.year ? `<span class="yr">${s.year}</span>` : "";
+  $("#series-meta").innerHTML = genres + score + year + `<span class="yr">${s.episodes.length} episodes</span>`;
+  $("#series-plot").textContent = s.plot || "";
+
+  renderSeasonPicker(s);
+  renderEpisodes(s);
+}
+
+function closeSeries() {
+  currentSeries = null;
+  $("#series-page").classList.add("hidden");
+  $("#main-view").classList.remove("hidden");
+  $("#season-menu").classList.add("hidden");
+  window.scrollTo(0, 0);
+}
+
+function renderSeasonPicker(s) {
+  $("#season-btn").textContent = `Season ${activeSeason}`;
+  const menu = $("#season-menu");
+  menu.innerHTML = "";
+  seasonsOf(s).forEach((n) => {
+    const b = document.createElement("button");
+    b.className = "season-item" + (n === activeSeason ? " active" : "");
+    b.textContent = `Season ${n}`;
+    b.onclick = (e) => {
+      e.stopPropagation();
+      activeSeason = n;
+      menu.classList.add("hidden");
+      renderSeasonPicker(s);
+      renderEpisodes(s);
+    };
+    menu.appendChild(b);
+  });
+}
 
