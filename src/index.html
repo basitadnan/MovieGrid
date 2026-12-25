@@ -85,3 +85,36 @@
 
         <p id="empty" class="empty hidden">Nothing found. Check the folder in Settings.</p>
       </main>
+
+  <section id="series-page" class="series-page hidden">
+    <div id="series-hero" class="series-hero">
+      <button class="series-back" id="series-back">← Back</button>
+      <div class="series-head">
+        <h1 id="series-title"></h1>
+        <div id="series-meta" class="meta"></div>
+        <p id="series-plot"></p>
+        <button class="ghost" id="series-edit">✎ Edit details</button>
+      </div>
+    </div>
+    <div class="series-body">
+      <div class="season-picker">
+        <button id="season-btn" class="season-btn">Season 1</button>
+        <div id="season-menu" class="season-menu hidden"></div>
+      </div>
+      <div id="episode-list" class="episode-list"></div>
+    </div>
+  </section>
+
+  <section id="collection-page" class="series-page hidden">
+    <div id="coll-hero" class="series-hero">
+      <button class="series-back" id="coll-back">← Back</button>
+      <div class="series-head">
+        <h1 id="coll-title"></h1>
+        <div id="coll-meta" class="meta"></div>
+      </div>
+    </div>
+    <div class="series-body">
+      <div id="coll-grid" class="posters"></div>
+      <div class="actions" id="coll-actions"></div>
+    </div>
+  </section>
