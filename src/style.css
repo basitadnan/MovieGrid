@@ -791,3 +791,48 @@ body {
   .movie-poster { flex-basis: 150px; margin-bottom: 0; }
   .movie-body { padding: 30px 22px 50px; }
 }
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  background: #000000a6;
+  color: #fff;
+  border: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.close:hover { background: #000000d0; }
+
+label { display: block; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
+
+label input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: #ffffff0d;
+  border: 1px solid #ffffff1a;
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 8px;
+  outline: none;
+  font-size: 13px;
+}
+
+label input:focus { border-color: #ffffff45; }
+
+.modal-card.small h2 { margin-top: 0; }
+
+.data-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0 0;
+  word-break: break-all;
+  min-height: 15px;
+}
